@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
-import { colorName, fromScreen, toScreen } from '../core/board'
-import type { PlacedPiece, Square } from '../core/board'
+import { colorName, fromScreen, opposite, toScreen } from '../core/board'
+import type { Color, PieceType, PlacedPiece, Square } from '../core/board'
 import { isPlayersTurn, useGame } from '../app/gameStore'
 import { getView } from '../app/view'
+import { boardSrc, pieceSrc, useSetStyle } from '../app/style'
 import { PromotionPicker } from './PromotionPicker'
 import { PIECE_NAME } from './text'
 
@@ -19,6 +20,14 @@ interface Drag {
   wasSelected: boolean
 }
 
+/** A piece just taken, shown briefly on its square while it disappears. */
+interface Capture {
+  ply: number
+  square: Square
+  color: Color
+  type: PieceType
+}
+
 const DRAG_THRESHOLD = 4
 const at = (col: number, row: number): CSSProperties => ({ left: `${col * 12.5}%`, top: `${row * 12.5}%` })
 
@@ -28,7 +37,21 @@ export function Board() {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [focused, setFocused] = useState<Square>(g.bottom === 'w' ? 'e2' : 'e7')
 
-  const { pieces, lastMove, checkSquare } = useMemo(() => getView({ history: g.history, viewPly: g.viewPly }), [g.history, g.viewPly])
+  const { ply, pieces, lastMove, checkSquare } = useMemo(() => getView({ history: g.history, viewPly: g.viewPly }), [g.history, g.viewPly])
+  const style = useSetStyle((s) => s.style)
+
+  // Animate a capture when the board moves one move forward (a move played, or a step in replay).
+  const [capture, setCapture] = useState<Capture | null>(null)
+  const shownPly = useRef(ply)
+  useEffect(() => {
+    const before = shownPly.current
+    shownPly.current = ply
+    if (ply !== before + 1 || !lastMove?.captured) return setCapture(null)
+    const square = (lastMove.isEnPassant ? `${lastMove.to[0]}${lastMove.from[1]}` : lastMove.to) as Square
+    setCapture({ ply, square, color: opposite(lastMove.color), type: lastMove.captured })
+  }, [ply, lastMove])
+  const captureAt = capture && toScreen(capture.square, g.bottom)
+  const captureStyle = captureAt && { transform: `translate(${captureAt.col * 100}%, ${captureAt.row * 100}%)` }
   const playable = g.screen === 'game' && !g.promotion && g.viewPly === null
   const pieceOn = new Map<Square, PlacedPiece>(pieces.map((p) => [p.square, p]))
   const isOwn = (s: Square) => isPlayersTurn(g) && pieceOn.get(s)?.color === g.turn
@@ -129,7 +152,8 @@ export function Board() {
     <div className="board-frame">
       <div
         ref={boardRef}
-        className={`board${playable ? ' is-playable' : ''}${g.viewPly !== null ? ' is-past' : ''}`}
+        className={`board is-${style}${playable ? ' is-playable' : ''}${g.viewPly !== null ? ' is-past' : ''}`}
+        style={{ backgroundImage: `url('${boardSrc(style)}')` }}
         role="group"
         aria-label="Chess board"
         onPointerDown={onPointerDown}
@@ -139,6 +163,17 @@ export function Board() {
         onKeyDown={onKeyDown}
       >
         {squares}
+        {capture && (
+          <img
+            key={`ghost-${capture.ply}`}
+            src={pieceSrc(style, capture.color, capture.type)}
+            alt=""
+            draggable={false}
+            className="capture-ghost"
+            style={captureStyle!}
+            onAnimationEnd={() => style === 'classic' && setCapture(null)}
+          />
+        )}
         {pieces.map((p) => {
           const { col, row } = toScreen(p.square, g.bottom)
           const dragged = drag?.moved && drag.from === p.square
@@ -147,7 +182,7 @@ export function Board() {
           return (
             <img
               key={p.id}
-              src={`/pieces/${p.color}${p.type}.png`}
+              src={pieceSrc(style, p.color, p.type)}
               alt=""
               draggable={false}
               className={`piece${dragged ? ' is-dragged' : ''}`}
@@ -155,6 +190,11 @@ export function Board() {
             />
           )
         })}
+        {capture && style === 'retro' && (
+          <span key={`burst-${capture.ply}`} className="capture-burst" style={captureStyle!} aria-hidden="true">
+            <span onAnimationEnd={() => setCapture(null)} />
+          </span>
+        )}
         {g.promotion && <PromotionPicker to={g.promotion.to} color={g.turn} bottom={g.bottom} onPick={g.promote} />}
       </div>
       <div className="ranks" aria-hidden="true">

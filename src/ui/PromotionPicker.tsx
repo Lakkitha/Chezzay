@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { toScreen } from '../core/board'
 import type { Color, PromotionPiece, Square } from '../core/board'
 import { PIECE_NAME } from './text'
+import { usePieceSrc } from '../app/style'
 
 interface Props {
   to: Square
@@ -14,6 +15,7 @@ const CHOICES: PromotionPiece[] = ['q', 'r', 'b', 'n']
 
 export function PromotionPicker({ to, color, bottom, onPick }: Props) {
   const first = useRef<HTMLButtonElement>(null)
+  const src = usePieceSrc()
   useEffect(() => first.current?.focus(), [])
   const { col, row } = toScreen(to, bottom)
 
@@ -42,7 +44,7 @@ export function PromotionPicker({ to, color, bottom, onPick }: Props) {
               onPick(piece)
             }}
           >
-            <img src={`/pieces/${color}${piece}.png`} alt="" draggable={false} />
+            <img src={src(color, piece)} alt="" draggable={false} />
           </button>
         ))}
       </div>

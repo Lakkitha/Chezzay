@@ -5,6 +5,7 @@ import { opposite } from '../core/board'
 import type { Color, PieceType } from '../core/board'
 import { capturedBy, materialLead } from '../core/material'
 import { getView } from '../app/view'
+import { usePieceSrc } from '../app/style'
 import './Captured.css'
 
 const NAMES: Partial<Record<PieceType, string>> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' }
@@ -12,6 +13,7 @@ const NAMES: Partial<Record<PieceType, string>> = { p: 'pawn', n: 'knight', b: '
 export function Captured({ color }: { color: Color }) {
   const history = useGame((s) => s.history)
   const viewPly = useGame((s) => s.viewPly)
+  const src = usePieceSrc()
   // Follows look-back mode: both the captures and the lead are as of the move being shown.
   const { taken, lead } = useMemo(() => {
     const view = getView({ history, viewPly })
@@ -28,7 +30,7 @@ export function Captured({ color }: { color: Color }) {
         {groups.map(([type, count]) => (
           <span key={type} className="captured-group">
             {Array.from({ length: count }, (_, i) => (
-              <img key={i} src={`/pieces/${opposite(color)}${type}.png`} alt="" draggable={false} />
+              <img key={i} src={src(opposite(color), type)} alt="" draggable={false} />
             ))}
           </span>
         ))}

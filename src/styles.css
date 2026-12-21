@@ -141,6 +141,48 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: transform 0.18s ease-out;
 }
 .piece.is-dragged { z-index: 2; transition: none; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.35)); }
+
+/* retro arcade set: pixel board from Blender-work, a darker teal frame */
+.board.is-retro { border-radius: 0; box-shadow: 0 0 0 5px #1d4547; }
+.board.is-retro.is-past { box-shadow: 0 0 0 5px var(--aubergine); }
+
+/* a piece being taken: classic shrinks and fades it, retro blinks it and plays the burst made in Blender */
+.capture-ghost, .capture-burst {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+}
+.board.is-classic .capture-ghost { animation: capture-fade 0.34s ease-in forwards; }
+.board.is-retro .capture-ghost { animation: capture-blink 0.24s steps(1, end) forwards; }
+.capture-burst { z-index: 1; }
+.capture-burst span {
+  display: block;
+  width: 150%; /* the burst is 1.5 squares wide, centred on the square */
+  height: 150%;
+  margin: -25%;
+  background: url('/retro/capture.png') 0 0 / 800% 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  animation: capture-burst 0.4s steps(8, jump-none) 0.12s forwards; /* 8 frames, left to right */
+}
+@keyframes capture-fade {
+  to { opacity: 0; scale: 0.35; rotate: -18deg; }
+}
+@keyframes capture-fade-still {
+  to { opacity: 0; }
+}
+@keyframes capture-blink {
+  0%, 50% { opacity: 1; filter: brightness(2.2); }
+  25%, 75% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes capture-burst {
+  from { opacity: 1; background-position: 0 0; }
+  to { opacity: 1; background-position: 100% 0; }
+}
 .is-playable { cursor: grab; }
 .is-playable .square { cursor: inherit; }
 .is-playable:active { cursor: grabbing; }
@@ -268,6 +310,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- setup ---------- */
 .setup { padding: 2rem 1.75rem; overflow-y: auto; }
+.setup > * { flex-shrink: 0; } /* scroll when it's taller than the board, never squash */
 .setup h1 { font-size: 2.1rem; }
 .lede { margin-top: 0.75rem; line-height: 1.5; color: var(--ink-soft); }
 .setup h2 { margin: 1.75rem 0 0.6rem; }
@@ -322,5 +365,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .piece { transition: none; }
+  /* captures still show, without movement: the piece fades, the retro burst stays a quick flash */
+  .board.is-classic .capture-ghost { animation-name: capture-fade-still; }
   .notice.is-refused { animation: none; }
 }
