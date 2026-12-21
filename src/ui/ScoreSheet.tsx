@@ -3,7 +3,9 @@ import { canUndo, isPlayersTurn, useGame } from '../app/gameStore'
 import { colorName } from '../core/board'
 import type { Color } from '../core/board'
 import { getOpening, shownPly } from '../app/view'
+import { useReview } from '../app/review'
 import { Players } from './Players'
+import { MoveMark, ReviewActions, ReviewPanel, markNote, useFinishedReview } from './Review'
 import { resultText } from './text'
 
 export function ScoreSheet() {
@@ -12,16 +14,20 @@ export function ScoreSheet() {
   const claim = status.over || !isPlayersTurn(game) ? null : status.claim
   const [confirmingResign, setConfirmingResign] = useState(false)
   if (confirmingResign && status.over) setConfirmingResign(false)
+  // The review takes the opening's place while it runs, and afterwards until you ask for the opening back.
+  const reviewShown = useReview((s) => s.status.phase === 'running' || (s.status.phase !== 'idle' && s.open))
   return (
     <section className="sheet" aria-label="Score sheet">
       <Players />
-      <OpeningPanel />
+      {reviewShown ? <ReviewPanel /> : <OpeningPanel />}
       <MoveList />
       <ReplayControls />
       {confirmingResign ? (
         <ConfirmResign onDone={() => setConfirmingResign(false)} />
+      ) : status.over ? (
+        <ReviewActions />
       ) : (
-        !status.over && <EndOptions onResign={() => setConfirmingResign(true)} />
+        <EndOptions onResign={() => setConfirmingResign(true)} />
       )}
       <div className="actions">
         {claim && (
@@ -168,6 +174,7 @@ function MoveList() {
   const who = (color: Color) => (level ? ` (${color === player ? 'you' : level.name})` : '')
   const box = useRef<HTMLDivElement>(null)
   const ply = shownPly(game)
+  const review = useFinishedReview()
   useEffect(() => {
     const list = box.current
     if (!list) return
@@ -178,15 +185,21 @@ function MoveList() {
 
   const result = resultText(game)
   const rows = Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => history.slice(i * 2, i * 2 + 2))
-  const cell = (index: number) => (
-    <td className={index === ply - 1 ? 'is-shown' : undefined}>
-      {history[index] && (
-        <button type="button" title="Show this position" onClick={() => view(index + 1)}>
-          {history[index].san}
-        </button>
-      )}
-    </td>
-  )
+  const cell = (index: number) => {
+    const move = history[index]
+    const reviewed = review?.moves[index]
+    const note = reviewed ? markNote(reviewed) : null
+    return (
+      <td className={index === ply - 1 ? 'is-shown' : undefined}>
+        {move && (
+          <button type="button" title={note ?? 'Show this position'} aria-label={note ? `${move.san}. ${note}` : undefined} onClick={() => view(index + 1)}>
+            {move.san}
+            {reviewed?.mark && <MoveMark mark={reviewed.mark} />}
+          </button>
+        )}
+      </td>
+    )
+  }
   return (
     <div className="moves" ref={box} tabIndex={0} role="region" aria-label="Moves">
       <table>

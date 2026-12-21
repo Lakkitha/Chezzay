@@ -1,0 +1,50 @@
+/* ---------- post-game review: pencil marks on the score sheet ---------- */
+.review {
+  min-height: 8.5rem;
+  padding: 0.9rem 1.5rem 0.8rem;
+  border-bottom: 2px solid var(--ink);
+}
+.review h2 {
+  font-family: 'Besley Variable', Georgia, serif;
+  font-weight: 620;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.review-lead { margin-top: 0.4rem; color: var(--ink-soft); line-height: 1.45; }
+.review-progress { width: 100%; height: 0.5rem; margin-top: 0.8rem; accent-color: var(--brass); }
+
+.review-summary { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.review-summary th, .review-summary td { padding: 0.1rem 0.3rem; text-align: center; }
+.review-summary th:first-child { padding-left: 0; text-align: left; font-weight: 560; }
+.review-summary thead th { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); box-shadow: inset 0 -1px var(--rule); }
+.review-summary thead .review-mark { font-size: 0.95rem; }
+.review-summary td { font-weight: 560; }
+.review-summary td.is-zero { color: var(--ink-soft); font-weight: 400; }
+
+.review-line { margin-top: 0.55rem; }
+.review-line svg { display: block; width: 100%; height: 2.75rem; cursor: pointer; }
+.review-line-area { fill: rgb(35 45 40 / 0.14); }
+.review-line-zero { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.review-line-score { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.review-line-now { stroke: var(--brass); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.review-line figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-note { min-height: 2.6em; margin-top: 0.35rem; line-height: 1.3; font-size: 0.95rem; }
+
+/* The marks, as a coach would pencil them beside a move. */
+.review-mark { margin-left: 0.1em; font-weight: 700; letter-spacing: 0.02em; }
+.review-mark.is-blunder, .review-mark.is-mistake { color: var(--red); }
+.review-mark.is-inaccuracy { color: var(--ink-soft); }
+/* A darker green than the baize, so it reads on cream paper and on the brass highlight. */
+.review-mark.is-good { color: #24703f; }
+
+.review-actions { align-items: center; padding-top: 0.75rem; }
+.review-progress-text { flex: 1 1 auto; font-weight: 560; font-variant-numeric: tabular-nums; }
+.review-actions .review-progress-text + .button { flex: none; }

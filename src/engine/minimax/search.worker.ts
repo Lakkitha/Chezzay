@@ -8,6 +8,8 @@ export interface SearchRequest {
   id: number
   moves: string[]
   limits: SearchLimits
+  /** Moves (uci) the search may not choose, to find the best of the rest. Leave at least two moves. */
+  exclude?: string[]
 }
 
 export interface SearchReply {
@@ -19,7 +21,7 @@ export interface SearchReply {
 }
 
 self.onmessage = (e: MessageEvent<SearchRequest>) => {
-  const { id, moves, limits } = e.data
+  const { id, moves, limits, exclude } = e.data
   let reply: SearchReply
   try {
     const position = Position.start()
@@ -27,6 +29,11 @@ self.onmessage = (e: MessageEvent<SearchRequest>) => {
       const move = fromUci(position, uci)
       if (move === null) throw new Error(`Not a legal move here: ${uci}`)
       position.make(move)
+    }
+    if (exclude?.length) {
+      // The search only asks for legal moves at the root, so hiding moves there leaves the rest of it untouched.
+      const all = position.legalMoves.bind(position)
+      position.legalMoves = () => all().filter((m) => !exclude.includes(toUci(m)))
     }
     const result = new Searcher(position).search(limits)
     reply = { id, move: toUci(result.move), score: result.score }
