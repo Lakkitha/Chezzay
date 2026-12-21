@@ -3,14 +3,18 @@ import type { Color } from '../core/board'
 import { useGame } from '../app/gameStore'
 import { loadSettings } from '../app/persistence'
 import { LEVELS } from '../engine/levels'
+import { TIME_CONTROLS, controlName, findControl } from '../app/clock'
+import type { TimeControl } from '../app/clock'
+import './Clock.css'
 
 export function Setup() {
   const { startGame, resume, history, level, soundOn, toggleSound } = useGame()
   const [undoAllowed, setUndoAllowed] = useState(() => loadSettings().allowUndo)
+  const [timeControl, setTimeControl] = useState(() => findControl(loadSettings().timeControl))
   const [computer, setComputer] = useState(level !== null || history.length === 0)
   const [strength, setStrength] = useState(level ? LEVELS.indexOf(level) : 1)
   const chosen = LEVELS[strength]
-  const start = (side: Color | 'random') => startGame(side, computer ? chosen : null, undoAllowed)
+  const start = (side: Color | 'random') => startGame(side, computer ? chosen : null, undoAllowed, timeControl)
   const moves = Math.ceil(history.length / 2)
 
   return (
@@ -50,8 +54,16 @@ export function Setup() {
           </>
         ) : (
           <>
-            <h2>Two players, one screen</h2>
-            <p>Take turns on this computer. The side you choose sits at the bottom of the board.</p>
+            <h2 id="clock-label">Chess clock</h2>
+            <div className="time-controls" role="radiogroup" aria-labelledby="clock-label">
+              {[null, ...TIME_CONTROLS].map((c) => (
+                <label key={c ? controlName(c) : 'off'}>
+                  <input type="radio" name="clock" className="visually-hidden" checked={timeControl === c} onChange={() => setTimeControl(c)} />
+                  {c ? controlName(c) : 'Off'}
+                </label>
+              ))}
+            </div>
+            <p>{describeControl(timeControl)} Take turns on this computer; the side you choose sits at the bottom.</p>
           </>
         )}
       </div>
@@ -98,4 +110,11 @@ export function Setup() {
       )}
     </section>
   )
+}
+
+/** For example "3 minutes each, plus 2 seconds a move." */
+function describeControl(c: TimeControl | null): string {
+  if (!c) return 'No clock.'
+  const each = `${c.minutes} ${c.minutes === 1 ? 'minute' : 'minutes'} each`
+  return c.increment ? `${each}, plus ${c.increment} seconds a move.` : `${each}.`
 }
