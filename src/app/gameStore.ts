@@ -1,11 +1,13 @@
 // GameController: the one source of truth for the game on screen.
 import { create } from 'zustand'
+import { colorName, opposite } from '../core/board'
 import type { Color, MoveRecord, PromotionPiece, Square } from '../core/board'
 import { ChessJsEngine } from '../core/rulesEngine'
 import type { RulesEngine } from '../core/rulesEngine'
 import { validateMove } from '../core/moveValidator'
 import { getStatus } from '../core/gameStatus'
-import type { DrawClaim, GameStatus } from '../core/gameStatus'
+import { endingStatus } from '../core/gameStatus'
+import type { Ending, GameStatus } from '../core/gameStatus'
 import { playSounds } from '../audio/player'
 import { moveSound, outcomeSound } from '../audio/sounds'
 import type { SoundName } from '../audio/sounds'
@@ -49,6 +51,8 @@ export interface GameState extends Position {
   /** Number of moves shown while looking back, or null when the board shows the live game. */
   viewPly: number | null
   replaying: boolean
+  /** A draw offered by this side and not yet answered. Against the computer, it is thinking it over. */
+  drawOffer: { by: Color; computerThinking: boolean } | null
 
   startGame(side: Color | 'random', level: Level | null, undoAllowed: boolean): void
   openSetup(): void
@@ -58,6 +62,13 @@ export interface GameState extends Position {
   promote(piece: PromotionPiece | null): void
   undo(): void
   claimDraw(): void
+  /** Ends the game in a way the board doesn't show. Does nothing if the game is already over. */
+  end(ending: Ending): void
+  /** Against the computer you resign; with two players, the side to move does. */
+  resign(): void
+  /** Offers a draw for the side to move. The computer answers by itself; a friend answers with answerDraw. */
+  offerDraw(): Promise<void>
+  answerDraw(accept: boolean): void
   flip(): void
   retryComputer(): void
   toggleSound(): void
@@ -74,13 +85,14 @@ const MIN_THINK_MS = 600
 const REPLAY_STEP_MS = 1000
 
 let engine: RulesEngine = new ChessJsEngine()
-let claimed: DrawClaim | null = null
+/** How the game ended, when the board alone doesn't show it. */
+let ending: Ending | null = null
 let noticeId = 0
 let replayTimer: ReturnType<typeof setTimeout> | undefined
 const settings = loadSettings()
 
 function readPosition(): Position {
-  const status: GameStatus = claimed ? { over: true, result: 'draw', reason: claimed } : getStatus(engine)
+  const status: GameStatus = ending ? endingStatus(ending) : getStatus(engine)
   return {
     history: engine.history(),
     positions: engine.positions(),
@@ -100,6 +112,12 @@ const notice = (text: string, tone: Notice['tone']): Notice => ({ id: ++noticeId
 const idle = { selected: null, targets: [], promotion: null, notice: null }
 const live = { viewPly: null, replaying: false }
 
+/**
+ * Whether the computer takes a draw, given how it rates the position (hundredths of a pawn, for itself).
+ * It takes one whenever it is clearly worse, and after move 20 whenever it isn't clearly better.
+ */
+export const computerAcceptsDraw = (score: number, ply: number) => score < -100 || (ply >= 40 && score <= 25)
+
 function restore(): Pick<GameState, 'bottom' | 'level' | 'player' | 'undoAllowed'> | null {
   const saved = loadGame()
   if (!saved) return null
@@ -111,7 +129,8 @@ function restore(): Pick<GameState, 'bottom' | 'level' | 'player' | 'undoAllowed
   }
   engine = replay
   const status = getStatus(engine)
-  claimed = saved.drawClaimed && !status.over ? status.claim : null
+  const savedEnding = saved.ending ?? (saved.drawClaimed && !status.over && status.claim ? { result: 'draw' as const, reason: status.claim } : null)
+  ending = savedEnding && !status.over ? savedEnding : null
   return {
     bottom: saved.bottom === 'b' ? 'b' : 'w',
     level: findLevel(saved.computer?.level),
@@ -129,7 +148,8 @@ export const useGame = create<GameState>()((set, get) => {
       version: 1,
       bottom: get().bottom,
       moves: engine.history().map(({ from, to, promotion }) => ({ from, to, promotion })),
-      drawClaimed: claimed !== null,
+      drawClaimed: ending?.result === 'draw' && (ending.reason === 'threefold' || ending.reason === 'fifty-move'),
+      ending: ending ?? undefined,
       undoAllowed: get().undoAllowed,
       computer: level ? { player, level: level.id } : undefined,
     })
@@ -165,7 +185,7 @@ export const useGame = create<GameState>()((set, get) => {
     const move = engine.move({ from, to, promotion })
     const position = readPosition()
     const check = !position.status.over && position.status.check
-    set({ ...position, ...idle, notice: check ? notice('Check.', 'info') : null })
+    set({ ...position, ...idle, drawOffer: null, notice: check ? notice('Check.', 'info') : null })
     save()
     // Someone looking back at earlier moves should not hear the live game.
     const { viewPly, level, player } = get()
@@ -198,6 +218,7 @@ export const useGame = create<GameState>()((set, get) => {
     level: restored?.level ?? null,
     player: restored?.player ?? 'w',
     engineFailed: false,
+    drawOffer: null,
     undoAllowed: restored?.undoAllowed ?? settings.allowUndo,
     soundOn: settings.sound,
     ...live,
@@ -206,7 +227,7 @@ export const useGame = create<GameState>()((set, get) => {
       opponent.cancel()
       stopReplay()
       engine = new ChessJsEngine()
-      claimed = null
+      ending = null
       const bottom = side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side
       set({
         ...readPosition(),
@@ -218,6 +239,7 @@ export const useGame = create<GameState>()((set, get) => {
         level,
         undoAllowed,
         engineFailed: false,
+        drawOffer: null,
       })
       save()
       saveSettings({ sound: get().soundOn, allowUndo: undoAllowed })
@@ -228,7 +250,7 @@ export const useGame = create<GameState>()((set, get) => {
     openSetup() {
       opponent.cancel()
       stopReplay()
-      set({ ...idle, ...live, screen: 'setup' })
+      set({ ...idle, ...live, screen: 'setup', drawOffer: null })
     },
 
     resume() {
@@ -267,26 +289,73 @@ export const useGame = create<GameState>()((set, get) => {
     undo() {
       if (!get().undoAllowed) return
       stopReplay()
-      // After a claimed draw, the first undo only takes back the claim.
-      if (claimed) claimed = null
+      // After a draw claimed or agreed, a resignation or a flag fall, the first undo only takes back that ending.
+      if (ending) ending = null
       else if (canUndo(get())) {
         // Against the computer, go back to your own last move, taking its reply with it.
         opponent.cancel()
         do engine.undo()
         while (get().level && engine.turn() !== get().player)
       } else return
-      set({ ...readPosition(), ...idle, ...live, engineFailed: false })
+      set({ ...readPosition(), ...idle, ...live, engineFailed: false, drawOffer: null })
       save()
     },
 
     claimDraw() {
       const { status } = get()
       if (status.over || !status.claim) return
-      claimed = status.claim
+      get().end({ result: 'draw', reason: status.claim })
+    },
+
+    end(next) {
+      if (get().status.over) return
+      opponent.cancel()
       stopReplay()
-      set({ ...readPosition(), ...idle, ...live })
+      ending = next
+      const position = readPosition()
+      set({ ...position, ...idle, ...live, drawOffer: null })
       save()
-      sound('draw')
+      const { level, player } = get()
+      sound(outcomeSound(position.status, level ? player : undefined))
+    },
+
+    resign() {
+      const { status, level, player, turn } = get()
+      if (status.over) return
+      // Against the computer you resign. Two players on one screen: the side to move resigns.
+      const loser = level ? player : turn
+      get().end({ result: 'resignation', winner: opposite(loser) })
+    },
+
+    async offerDraw() {
+      const game = get()
+      if (game.status.over || game.drawOffer || !isPlayersTurn(game)) return
+      const by = game.turn
+      if (!game.level) return set({ drawOffer: { by, computerThinking: false }, notice: null })
+
+      // The computer looks at the position and accepts if it is no better off.
+      const level = game.level
+      const position = engine.fen()
+      set({ drawOffer: { by, computerThinking: true }, notice: null })
+      const stillAsked = () => get().drawOffer?.by === by && engine.fen() === position && get().level === level
+      try {
+        const pause = new Promise((done) => setTimeout(done, MIN_THINK_MS))
+        const yours = await opponent.evaluate(engine.history(), level)
+        await pause
+        if (yours === null || !stillAsked()) return
+        if (computerAcceptsDraw(-yours, engine.history().length)) get().end({ result: 'draw', reason: 'agreement' })
+        else set({ drawOffer: null, notice: notice('The computer declines your draw offer.', 'info') })
+      } catch (error) {
+        console.error(error)
+        if (stillAsked()) set({ drawOffer: null, notice: notice('The computer couldn’t consider your offer. Try again.', 'refused') })
+      }
+    },
+
+    answerDraw(accept) {
+      const { drawOffer, level } = get()
+      if (!drawOffer || level) return
+      if (accept) get().end({ result: 'draw', reason: 'agreement' })
+      else set({ drawOffer: null, notice: notice(`${colorName(opposite(drawOffer.by))} declines the draw.`, 'info') })
     },
 
     flip() {

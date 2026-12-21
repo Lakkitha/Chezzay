@@ -1,4 +1,4 @@
-import { colorName } from '../core/board'
+import { colorName, opposite } from '../core/board'
 import type { PieceType } from '../core/board'
 import type { DrawReason } from '../core/gameStatus'
 import { isPlayersTurn } from '../app/gameStore'
@@ -20,6 +20,8 @@ const DRAW_TEXT: Record<DrawReason, string> = {
   'fifty-move': 'Draw claimed: 50 moves each without a capture or pawn move.',
   fivefold: 'Draw: the same position came up five times.',
   'seventy-five-move': 'Draw: 75 moves each without a capture or pawn move.',
+  agreement: 'Draw agreed.',
+  'timeout-vs-insufficient': 'Draw: time ran out, but the other side had too little left to checkmate.',
 }
 
 type StatusParts = Pick<GameState, 'status' | 'turn' | 'level' | 'player'>
@@ -31,11 +33,13 @@ export function statusText(game: StatusParts): string {
     return status.check ? 'Your move, you’re in check' : 'Your move'
   }
   if (!status.over) return `${colorName(turn)} to move${status.check ? ', in check' : ''}`
-  if (status.result === 'checkmate') {
-    if (level) return status.winner === player ? 'Checkmate. You win.' : 'Checkmate. The computer wins.'
-    return `Checkmate. ${colorName(status.winner)} wins.`
-  }
-  return DRAW_TEXT[status.reason]
+  if (status.result === 'draw') return DRAW_TEXT[status.reason]
+  const youWon = status.winner === player
+  const loser = colorName(opposite(status.winner))
+  const winner = level ? (youWon ? 'You win.' : 'The computer wins.') : `${colorName(status.winner)} wins.`
+  if (status.result === 'checkmate') return `Checkmate. ${winner}`
+  if (status.result === 'resignation') return level ? (youWon ? 'The computer resigns. You win.' : 'You resigned. The computer wins.') : `${loser} resigns. ${winner}`
+  return level ? `${youWon ? 'The computer’s' : 'Your'} time ran out. ${winner}` : `${loser}’s time ran out. ${winner}`
 }
 
 export function resultText({ status }: Pick<GameState, 'status'>): string | null {

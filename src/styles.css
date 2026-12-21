@@ -237,6 +237,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .button:disabled { opacity: 0.4; cursor: default; }
 .button.is-claim { flex-basis: 100%; background: var(--brass); }
 
+/* ---------- players: the name lines at the top of the sheet ---------- */
+.players { border-bottom: 2px solid var(--ink); }
+.player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--row);
+  padding: 0 1.25rem 0 1.5rem;
+  box-shadow: inset 0 -1px var(--rule);
+}
+.player:last-child { box-shadow: none; }
+.player .turn-mark { border-color: var(--ink-soft); }
+.player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
+.player.is-to-move .player-name { font-weight: 700; }
+.player-captured, .player-clock { display: flex; align-items: center; }
+.player-captured:empty, .player-clock:empty { display: none; }
+
+/* ---------- resign and draw offers ---------- */
+.end-options { padding-top: 0.75rem; }
+.button.is-resign:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: #fff; }
+.confirm-resign { align-items: center; padding-top: 0.75rem; }
+.confirm-resign p { flex-basis: 100%; font-weight: 640; }
+.confirm-resign .button.is-resign { background: var(--red); border-color: var(--red); color: #fff; }
+.notice.is-offer { padding: 0.5rem 0.9rem; border-radius: 4px; background: var(--brass); color: var(--ink); }
+.notice.is-offer button { margin-left: 0.25rem; }
+
 /* ---------- setup ---------- */
 .setup { padding: 2rem 1.75rem; overflow-y: auto; }
 .setup h1 { font-size: 2.1rem; }

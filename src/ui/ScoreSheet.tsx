@@ -1,18 +1,28 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { canUndo, isPlayersTurn, useGame } from '../app/gameStore'
+import { colorName } from '../core/board'
 import type { Color } from '../core/board'
 import { getOpening, shownPly } from '../app/view'
+import { Players } from './Players'
 import { resultText } from './text'
 
 export function ScoreSheet() {
   const game = useGame()
   const { status, undo, flip, openSetup, claimDraw, undoAllowed, soundOn, toggleSound } = game
   const claim = status.over || !isPlayersTurn(game) ? null : status.claim
+  const [confirmingResign, setConfirmingResign] = useState(false)
+  if (confirmingResign && status.over) setConfirmingResign(false)
   return (
     <section className="sheet" aria-label="Score sheet">
+      <Players />
       <OpeningPanel />
       <MoveList />
       <ReplayControls />
+      {confirmingResign ? (
+        <ConfirmResign onDone={() => setConfirmingResign(false)} />
+      ) : (
+        !status.over && <EndOptions onResign={() => setConfirmingResign(true)} />
+      )}
       <div className="actions">
         {claim && (
           <button type="button" className="button is-claim" onClick={claimDraw}>
@@ -35,6 +45,48 @@ export function ScoreSheet() {
         </button>
       </div>
     </section>
+  )
+}
+
+/** Resign and offer a draw, while the game is still going. */
+function EndOptions({ onResign }: { onResign(): void }) {
+  const game = useGame()
+  const { drawOffer, offerDraw, level } = game
+  const canOffer = isPlayersTurn(game) && !drawOffer
+  return (
+    <div className="actions end-options">
+      <button type="button" className="button" onClick={() => void offerDraw()} disabled={!canOffer}>
+        {drawOffer?.computerThinking ? 'Offering a draw…' : 'Offer draw'}
+      </button>
+      <button type="button" className="button is-resign" onClick={onResign} disabled={!!drawOffer}>
+        {level ? 'Resign' : `Resign for ${colorName(game.turn)}`}
+      </button>
+    </div>
+  )
+}
+
+function ConfirmResign({ onDone }: { onDone(): void }) {
+  const { resign, level, turn } = useGame()
+  const yes = useRef<HTMLButtonElement>(null)
+  useEffect(() => yes.current?.focus(), [])
+  return (
+    <div className="actions confirm-resign" role="group" aria-label="Confirm resignation">
+      <p>{level ? 'Resign this game?' : `Resign for ${colorName(turn)}?`}</p>
+      <button
+        type="button"
+        className="button is-resign"
+        ref={yes}
+        onClick={() => {
+          resign()
+          onDone()
+        }}
+      >
+        Resign
+      </button>
+      <button type="button" className="button" onClick={onDone}>
+        Keep playing
+      </button>
+    </div>
   )
 }
 

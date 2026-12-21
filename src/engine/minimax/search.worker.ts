@@ -13,6 +13,8 @@ export interface SearchRequest {
 export interface SearchReply {
   id: number
   move: string | null
+  /** The chosen move's score in hundredths of a pawn, from the point of view of the side to move. */
+  score?: number
   error?: string
 }
 
@@ -26,7 +28,8 @@ self.onmessage = (e: MessageEvent<SearchRequest>) => {
       if (move === null) throw new Error(`Not a legal move here: ${uci}`)
       position.make(move)
     }
-    reply = { id, move: toUci(new Searcher(position).search(limits).move) }
+    const result = new Searcher(position).search(limits)
+    reply = { id, move: toUci(result.move), score: result.score }
   } catch (error) {
     reply = { id, move: null, error: String(error) }
   }

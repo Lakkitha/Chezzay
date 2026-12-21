@@ -3,7 +3,7 @@ import type { MoveRequest } from '../core/rulesEngine'
 import type { Square } from '../core/board'
 
 /** A stand-in for the engine that answers with whatever the test lines up. */
-const fake = vi.hoisted(() => ({ replies: [] as (string | Error)[], asked: [] as string[], cancels: 0 }))
+const fake = vi.hoisted(() => ({ replies: [] as (string | Error)[], asked: [] as string[], cancels: 0, score: 0 }))
 vi.mock('../engine/opponent', () => ({
   MinimaxOpponent: class {
     async chooseMove(history: MoveRequest[]) {
@@ -11,6 +11,10 @@ vi.mock('../engine/opponent', () => ({
       const reply = fake.replies.shift()
       if (reply instanceof Error) throw reply
       return reply ? { from: reply.slice(0, 2), to: reply.slice(2, 4) } : null
+    }
+    /** The score for the side to move, which is you when you offer a draw. */
+    async evaluate() {
+      return fake.score
     }
     cancel() {
       fake.cancels++
@@ -21,7 +25,8 @@ vi.mock('../engine/opponent', () => ({
 const heard = vi.hoisted(() => [] as string[])
 vi.mock('../audio/player', () => ({ playSounds: (names: string[]) => heard.push(...names) }))
 
-import { useGame } from './gameStore'
+import { computerAcceptsDraw, useGame } from './gameStore'
+import { resultText, statusText } from '../ui/text'
 import { getOpening, getView } from './view'
 import { SOUNDS } from '../audio/sounds'
 import { findLevel } from '../engine/levels'
@@ -127,6 +132,79 @@ it('two players: the computer stays out of it', async () => {
   await wait()
   expect(sans()).toBe('e4 e5')
   expect(fake.asked).toEqual([])
+})
+
+describe('resigning and draw offers', () => {
+  it('against the computer, you resign and it wins', () => {
+    game().startGame('w', easy, true)
+    heard.length = 0
+    game().resign()
+    expect(game().status).toEqual({ over: true, result: 'resignation', winner: 'b' })
+    expect(statusText(game())).toBe('You resigned. The computer wins.')
+    expect(resultText(game())).toBe('0–1')
+    expect(heard).toEqual(['lose'])
+  })
+
+  it('two players: the side to move resigns', () => {
+    game().startGame('w', null, false)
+    move('e2e4')
+    game().resign()
+    expect(game().status).toMatchObject({ result: 'resignation', winner: 'w' })
+    expect(statusText(game())).toBe('Black resigns. White wins.')
+  })
+
+  it('undo takes back a resignation first', () => {
+    game().startGame('w', null, true)
+    move('e2e4')
+    game().resign()
+    game().undo()
+    expect(game().status.over).toBe(false)
+    expect(sans()).toBe('e4')
+  })
+
+  it('two players: the other side accepts or declines', () => {
+    game().startGame('w', null, false)
+    move('e2e4')
+    void game().offerDraw()
+    expect(game().drawOffer).toEqual({ by: 'b', computerThinking: false })
+    game().answerDraw(false)
+    expect(game()).toMatchObject({ drawOffer: null, status: { over: false } })
+    expect(game().notice?.text).toBe('White declines the draw.')
+    void game().offerDraw()
+    game().answerDraw(true)
+    expect(game().status).toEqual({ over: true, result: 'draw', reason: 'agreement' })
+    expect(resultText(game())).toBe('½–½')
+  })
+
+  it('two players: moving withdraws the offer', () => {
+    game().startGame('w', null, false)
+    void game().offerDraw()
+    move('e2e4')
+    expect(game().drawOffer).toBeNull()
+  })
+
+  it('the computer accepts when it is worse, and declines early on when it is level', async () => {
+    game().startGame('w', easy, false)
+    fake.score = 0
+    void game().offerDraw()
+    expect(game().drawOffer).toEqual({ by: 'w', computerThinking: true })
+    await wait()
+    expect(game()).toMatchObject({ drawOffer: null, status: { over: false } })
+    expect(game().notice?.text).toBe('The computer declines your draw offer.')
+
+    fake.score = 300 // you are three pawns up, so the computer is three pawns down
+    void game().offerDraw()
+    await wait()
+    expect(game().status).toEqual({ over: true, result: 'draw', reason: 'agreement' })
+    expect(statusText(game())).toBe('Draw agreed.')
+  })
+
+  it('the computer takes a level draw after move 20, but never one it is winning', () => {
+    expect(computerAcceptsDraw(0, 39)).toBe(false)
+    expect(computerAcceptsDraw(0, 40)).toBe(true)
+    expect(computerAcceptsDraw(60, 80)).toBe(false)
+    expect(computerAcceptsDraw(-150, 2)).toBe(true)
+  })
 })
 
 describe('undo is chosen before the game', () => {

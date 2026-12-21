@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useGame } from '../app/gameStore'
+import { colorName, opposite } from '../core/board'
 import { statusText, viewText } from './text'
 
 const NOTICE_MS = 3000
@@ -24,6 +25,27 @@ export function NoticeBar() {
             Try again
           </button>
         </p>
+      </div>
+    )
+  }
+
+  const { drawOffer, answerDraw } = game
+  if (drawOffer && !status.over) {
+    return (
+      <div className="notice-slot" aria-live="polite">
+        {drawOffer.computerThinking ? (
+          <p className="notice is-info">The computer is considering your draw offer…</p>
+        ) : (
+          <p className="notice is-offer" role="alert">
+            {colorName(drawOffer.by)} offers a draw. {colorName(opposite(drawOffer.by))}:
+            <button type="button" onClick={() => answerDraw(true)}>
+              Accept
+            </button>
+            <button type="button" onClick={() => answerDraw(false)}>
+              Decline
+            </button>
+          </p>
+        )}
       </div>
     )
   }

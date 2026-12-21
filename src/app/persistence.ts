@@ -1,5 +1,6 @@
 // Saves the game in progress to the browser's localStorage, as the list of moves played.
 import type { Color } from '../core/board'
+import type { Ending } from '../core/gameStatus'
 import type { MoveRequest } from '../core/rulesEngine'
 import type { Level } from '../engine/levels'
 
@@ -7,7 +8,10 @@ export interface SavedGame {
   version: 1
   bottom: Color
   moves: MoveRequest[]
+  /** Kept so older versions of the app can still read the save. `ending` replaces it. */
   drawClaimed: boolean
+  /** How the game ended, when the board alone doesn't show it: a draw claimed or agreed, a resignation, a flag fall. */
+  ending?: Ending
   /** Games saved before this choice existed allowed undo. */
   undoAllowed?: boolean
   /** Only set for games against the computer. */
