@@ -1,0 +1,44 @@
+/* ---------- chess clock: a side's time, at the end of its name line ---------- */
+.clock {
+  min-width: 4.4rem;
+  padding: 0.15rem 0.5rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-soft);
+}
+/* The running clock stands out, like the lit side of a real one. */
+.clock.is-running { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.clock.is-short { border-color: var(--red); color: var(--red); }
+.clock.is-running.is-short { background: var(--red); color: #fff; }
+.clock.is-paused { border-style: dashed; border-color: var(--ink); color: var(--ink); }
+
+/* The pause control, on a line of its own under the two name lines (the name line above draws the rule). */
+.clock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  height: var(--row);
+  padding: 0 1.25rem 0 1.5rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.clock-bar .button { flex: none; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
+.clock-bar.is-paused { color: var(--ink); font-weight: 640; }
+
+/* ---------- setup: choosing a clock for two players ---------- */
+.time-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; margin: 0 0 0.6rem; padding: 0; border: 0; }
+.time-controls label {
+  padding: 0.45rem 0.25rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.time-controls label:has(:checked) { background: var(--ink); color: var(--paper); }
+.time-controls label:has(:focus-visible) { outline: 3px solid var(--brass); outline-offset: 2px; }

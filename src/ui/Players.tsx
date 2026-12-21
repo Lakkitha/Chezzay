@@ -4,7 +4,7 @@ import { useGame } from '../app/gameStore'
 import { colorName, opposite } from '../core/board'
 import type { Color } from '../core/board'
 import { Captured } from './Captured'
-import { Clock } from './Clock'
+import { Clock, ClockBar } from './Clock'
 
 export function Players() {
   const bottom = useGame((s) => s.bottom)
@@ -12,6 +12,7 @@ export function Players() {
     <div className="players">
       <PlayerRow color={opposite(bottom)} />
       <PlayerRow color={bottom} />
+      <ClockBar />
     </div>
   )
 }
