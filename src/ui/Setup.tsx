@@ -6,7 +6,11 @@ import { LEVELS } from '../engine/levels'
 import { TIME_CONTROLS, controlName, findControl } from '../app/clock'
 import type { TimeControl } from '../app/clock'
 import { SET_STYLES, usePieceSrc, useSetStyle } from '../app/style'
+import { ACHIEVEMENTS } from '../app/achievements'
+import { useProgress } from '../app/progress'
+import { RecordSheet } from './RecordSheet'
 import './Clock.css'
+import './Record.css'
 
 export function Setup() {
   const { startGame, resume, history, level, soundOn, toggleSound } = useGame()
@@ -19,10 +23,23 @@ export function Setup() {
   const moves = Math.ceil(history.length / 2)
   const { style, setStyle } = useSetStyle()
   const src = usePieceSrc()
+  // The record opens in place of the setup, which keeps its choices while you look.
+  const [showRecord, setShowRecord] = useState(false)
+  const achievements = useProgress((s) => s.record.achievements)
+  const unlocked = ACHIEVEMENTS.filter((a) => achievements[a.id]).length
+
+  if (showRecord) return <RecordSheet onClose={() => setShowRecord(false)} />
 
   return (
     <section className="sheet setup">
       <h1>Localized Chess</h1>
+
+      <button type="button" className="record-link" onClick={() => setShowRecord(true)}>
+        <span>Your record</span>
+        <span>
+          {unlocked} of {ACHIEVEMENTS.length} achievements
+        </span>
+      </button>
 
       <fieldset>
         <legend>Play against</legend>

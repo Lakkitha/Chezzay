@@ -61,6 +61,12 @@ export const SOUNDS = {
   start: run([392, 523, 784], 0.08),
   // the chess clock
   'low-time': [0, 0.1, 0.2].map((at) => ({ at, length: 0.05, wave: 'triangle' as const, pitch: 1568 })), // three quick alarm pips
+  // a coin-box chime: a rising run, then a bright held note with a shimmer an octave down
+  achievement: [
+    ...run([659, 831, 988, 1319], 0.06, 'triangle'),
+    { at: 0.24, length: 0.34, wave: 'square', pitch: 1760, volume: 0.45 },
+    { at: 0.24, length: 0.34, wave: 'triangle', pitch: 880, volume: 0.6 },
+  ],
 } satisfies Record<string, Note[]>
 
 export type SoundName = keyof typeof SOUNDS

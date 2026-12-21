@@ -7,6 +7,8 @@ import type { ClockState } from './clock'
 
 export interface SavedGame {
   version: 1
+  /** Tells games apart, so each result is counted once. Older saves have none. */
+  id?: string
   bottom: Color
   moves: MoveRequest[]
   /** Kept so older versions of the app can still read the save. `ending` replaces it. */

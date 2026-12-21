@@ -51,6 +51,7 @@ The game has **no audio files**. The browser plays every sound itself, the way o
 | Castling, en passant, promotion | each has its own little fanfare |
 | Check, win, lose, draw | what you'd expect, in 8-bit |
 | Under 10 seconds on the clock | three quick warning pips |
+| Achievement unlocked | a coin-box chime |
 
 You can turn sound off on the start screen. Chezzay remembers your choice.
 
@@ -67,6 +68,7 @@ You can turn sound off on the start screen. Chezzay remembers your choice.
   - which move it would have played instead
   - a summary for each side
   - a graph of who was ahead, which you can click to jump to that move
+- **Keep a record and earn achievements.** "Your record" on the start screen shows your wins, draws and losses against each level, your best run of wins, and your games with a friend. There are also 20 achievements, from capturing en passant to beating Maximum, each unlocked with its own chiptune jingle. Everything stays in your browser.
 - **Look back and replay** any earlier position in the game.
 - **Undo**, if you allow it when you start the game.
 - **Every rule of chess** is built in: castling, en passant, promotion, and draws by stalemate, too few pieces to mate, threefold and fivefold repetition, and the 50- and 75-move rules.

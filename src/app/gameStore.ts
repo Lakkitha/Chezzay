@@ -73,6 +73,8 @@ export interface GameState extends Position {
   drawOffer: { by: Color; computerThinking: boolean } | null
   /** The chess clock, for two players who chose one. Null otherwise. */
   clock: ClockState | null
+  /** Different for every game started, so a game's result is only counted once. */
+  gameId: string
 
   /** The time control only applies to two players; it is remembered either way. */
   startGame(side: Color | 'random', level: Level | null, undoAllowed: boolean, timeControl?: TimeControl | null): void
@@ -140,6 +142,7 @@ export const canUndo = (s: Pick<GameState, 'level' | 'player' | 'history' | 'und
 const notice = (text: string, tone: Notice['tone']): Notice => ({ id: ++noticeId, text, tone })
 const idle = { selected: null, targets: [], promotion: null, notice: null }
 const live = { viewPly: null, replaying: false }
+const newGameId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
 /**
  * Whether the computer takes a draw, given how it rates the position (hundredths of a pawn, for itself).
@@ -147,7 +150,7 @@ const live = { viewPly: null, replaying: false }
  */
 export const computerAcceptsDraw = (score: number, ply: number) => score < -100 || (ply >= 40 && score <= 25)
 
-function restore(): Pick<GameState, 'bottom' | 'level' | 'player' | 'undoAllowed' | 'clock'> | null {
+function restore(): Pick<GameState, 'bottom' | 'level' | 'player' | 'undoAllowed' | 'clock' | 'gameId'> | null {
   const saved = loadGame()
   if (!saved) return null
   const replay = new ChessJsEngine()
@@ -171,6 +174,8 @@ function restore(): Pick<GameState, 'bottom' | 'level' | 'player' | 'undoAllowed
     player: saved.computer?.player === 'b' ? 'b' : 'w',
     undoAllowed: saved.undoAllowed !== false,
     clock,
+    // Saves from before games had ids get a new one.
+    gameId: typeof saved.id === 'string' ? saved.id : newGameId(),
   }
 }
 
@@ -181,6 +186,7 @@ export const useGame = create<GameState>()((set, get, store) => {
     const { level, player, clock } = get()
     saveGame({
       version: 1,
+      id: get().gameId,
       bottom: get().bottom,
       moves: engine.history().map(({ from, to, promotion }) => ({ from, to, promotion })),
       drawClaimed: ending?.result === 'draw' && (ending.reason === 'threefold' || ending.reason === 'fifty-move'),
@@ -317,6 +323,7 @@ export const useGame = create<GameState>()((set, get, store) => {
     undoAllowed: restored?.undoAllowed ?? settings.allowUndo,
     soundOn: settings.sound,
     clock: restored?.clock ?? null,
+    gameId: restored?.gameId ?? newGameId(),
     ...live,
 
     startGame(side, level, undoAllowed, timeControl = null) {
@@ -339,6 +346,7 @@ export const useGame = create<GameState>()((set, get, store) => {
         drawOffer: null,
         // The computer plays at its own speed, so games against it have no clock.
         clock: timeControl && !level ? newClock(timeControl) : null,
+        gameId: newGameId(),
       })
       save()
       saveSettings({ sound: get().soundOn, allowUndo: undoAllowed, timeControl: timeControl && controlName(timeControl) })

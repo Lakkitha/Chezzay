@@ -1,4 +1,5 @@
 import { useGame } from '../app/gameStore'
+import { UnlockNotices } from './Achievements'
 import { Board } from './Board'
 import { NoticeBar } from './NoticeBar'
 import { ScoreSheet } from './ScoreSheet'
@@ -13,6 +14,7 @@ export function App() {
         <Board />
       </div>
       {screen === 'setup' ? <Setup /> : <ScoreSheet />}
+      <UnlockNotices />
     </main>
   )
 }

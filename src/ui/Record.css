@@ -1,0 +1,113 @@
+/* ---------- your record ---------- */
+.record { padding: 2rem 1.75rem; overflow-y: auto; }
+.record > * { flex-shrink: 0; } /* scroll when it's taller than the board, never squash */
+.record-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.record-head h1 { font-family: 'Besley Variable', Georgia, serif; font-size: 2.1rem; font-weight: 620; line-height: 1.2; }
+.record-head h1:focus { outline: none; }
+.record-head .button { flex: none; }
+.record h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 1.75rem 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 640;
+}
+.record .count { font-size: 0.9rem; font-weight: 560; color: var(--ink-soft); }
+
+.tally { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tally th, .tally td { height: var(--row); padding: 0 0.5rem; text-align: right; border-bottom: 1px solid var(--rule); }
+.tally th:first-child { padding-left: 0; text-align: left; }
+.tally thead th { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); border-bottom: 2px solid var(--ink); }
+.tally tbody th { font-weight: 560; }
+.streak, .friend { margin-top: 0.6rem; line-height: 1.45; }
+
+.achievements { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.achievements li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 4px;
+}
+.achievements li.is-unlocked { border-color: var(--brass); background: rgb(220 166 58 / 0.12); }
+.achievements strong { display: block; font-weight: 640; }
+.achievements .how { display: block; font-size: 0.9rem; line-height: 1.35; color: var(--ink-soft); }
+.achievements .when { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+.achievements li.is-unlocked .when { color: #7a5a14; }
+
+/* a piece on a felt medallion with a brass rim; greyed out until it's earned */
+.badge {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--baize);
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+.badge img { width: 78%; height: 78%; }
+.badge.is-locked { background: var(--rule); box-shadow: inset 0 0 0 2px var(--ink-soft); }
+.badge.is-locked img { filter: grayscale(1); opacity: 0.45; }
+
+.record-reset { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.record-reset p { font-weight: 600; line-height: 1.4; }
+.record-reset .actions { padding: 0.75rem 0 0; }
+.text-button { padding: 0; border: 0; background: none; color: var(--ink-soft); text-decoration: underline; font-weight: 560; }
+.text-button:hover { color: var(--red); }
+
+/* the way in, from the start screen */
+.record-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+.record-link:hover { background: var(--brass); }
+.record-link span:last-child { font-size: 0.9rem; font-weight: 560; color: var(--ink-soft); }
+.record-link:hover span:last-child { color: var(--ink); }
+
+/* ---------- achievement unlocked ---------- */
+.unlocks {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 10;
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, calc(100vw - 2.5rem));
+}
+.unlock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  background: var(--paper);
+  text-align: left;
+  box-shadow: 0 5px 0 var(--ink), 0 10px 24px rgb(0 0 0 / 0.3);
+  /* arrives in a few hard steps, like a sprite rather than a slide */
+  animation: unlock-in 0.3s steps(4, end);
+}
+.unlock small { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #7a5a14; }
+.unlock strong { display: block; font-family: 'Besley Variable', Georgia, serif; font-size: 1.15rem; font-weight: 640; }
+.unlock-how { display: block; font-size: 0.88rem; line-height: 1.35; color: var(--ink-soft); }
+@keyframes unlock-in {
+  from { transform: translateY(1.5rem); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unlock { animation: none; }
+}
