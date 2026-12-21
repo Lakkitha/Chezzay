@@ -241,7 +241,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .players { border-bottom: 2px solid var(--ink); }
 .player {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  /* the name keeps room for itself; a long row of captures gets clipped instead */
+  grid-template-columns: auto minmax(6.5rem, 1fr) minmax(0, max-content) auto;
   align-items: center;
   gap: 0.6rem;
   height: var(--row);
@@ -253,6 +254,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 560; }
 .player.is-to-move .player-name { font-weight: 700; }
 .player-captured, .player-clock { display: flex; align-items: center; }
+.player-captured { overflow: hidden; }
 .player-captured:empty, .player-clock:empty { display: none; }
 
 /* ---------- resign and draw offers ---------- */
