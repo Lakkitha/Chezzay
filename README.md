@@ -85,9 +85,9 @@ The page's Content-Security-Policy stops the browser from connecting to anything
 1. Download the `.zip` from the [latest release](https://github.com/Lakkitha/Chezzay/releases/latest) and unzip it.
 2. Serve the folder with any static file server, for example:
    ```sh
-   npx serve chezzay-v0.2.0
+   npx serve chezzay-v0.3.1
    # or
-   python -m http.server --directory chezzay-v0.2.0 8080
+   python -m http.server --directory chezzay-v0.3.1 8080
    ```
 3. Open the address it prints.
 
