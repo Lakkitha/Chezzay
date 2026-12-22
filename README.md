@@ -109,7 +109,7 @@ npm start          # dev server, opens your browser
 | `npm start` | Dev server, opens a browser tab |
 | `npm run dev` | Dev server without opening a tab |
 | `npm test` | Runs the test suite (Vitest). The engine match test takes a couple of minutes |
-| `npm run build` | Typechecks, then builds the game into `dist/` |
+| `npm run build` | Typechecks, builds the game into `dist/`, and adds the licenses |
 | `npm run preview` | Serves the built `dist/` |
 | `npm run openings` | Rebuilds `src/data/openings.json` from `data/openings-tsv/` |
 
