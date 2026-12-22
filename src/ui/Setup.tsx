@@ -32,7 +32,7 @@ export function Setup() {
 
   return (
     <section className="sheet setup">
-      <h1>Localized Chess</h1>
+      <h1>Chezzay</h1>
 
       <button type="button" className="record-link" onClick={() => setShowRecord(true)}>
         <span>Your record</span>
