@@ -173,3 +173,7 @@ Dependabot opens one grouped update PR a month for npm packages and one for GitH
 - Opening names and lines: [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0)
 - Move legality for the game itself: [chess.js](https://github.com/jhlywa/chess.js) (the computer opponent has its own move generator)
 - Fonts: [Besley](https://fonts.google.com/specimen/Besley) and [Archivo](https://fonts.google.com/specimen/Archivo), bundled through Fontsource, so nothing loads from a font CDN
+
+## License
+
+[MIT](LICENSE). The libraries and fonts listed above keep their own licenses, which ship with the built game in `THIRD-PARTY-NOTICES.txt`.
